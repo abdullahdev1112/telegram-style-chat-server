@@ -18,3 +18,18 @@
 # [This file includes modifications made by New Vector Limited]
 #
 #
+
+"""REST API client servlets."""
+
+from typing import TYPE_CHECKING
+
+from synapse.http.server import HttpServer
+from synapse.rest.client import story
+
+if TYPE_CHECKING:
+    from synapse.server import HomeServer
+
+
+def register_servlets(hs: "HomeServer", http_server: HttpServer) -> None:
+    """Register all the client servlets."""
+    story.register_servlets(hs, http_server)
