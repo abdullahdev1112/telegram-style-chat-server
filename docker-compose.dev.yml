@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database - Your Matrix database
+  postgres:
+    image: postgres:15-alpine
+    container_name: synapse_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: synapse_user
+      POSTGRES_PASSWORD: synapse_password
+      POSTGRES_DB: synapse
+      # Required for Synapse
+      POSTGRES_INITDB_ARGS: --encoding=UTF-8 --lc-collate=C --lc-ctype=C
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"  # Exposed so you can connect with tools if needed
+    networks:
+      - synapse_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synapse_user -d synapse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache - For stories and caching
+  redis:
+    image: redis:7-alpine
+    container_name: synapse_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"  # Exposed for debugging
+    networks:
+      - synapse_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Synapse Matrix Server
+  synapse:
+    image: matrixdotorg/synapse:v1.138.0
+    container_name: synapse_server
+    restart: unless-stopped
+    ports:
+      - "8008:8008"   # Client-Server API (HTTP)
+      - "8448:8448"   # Server-Server API (Federation)
+    environment:
+      - SYNAPSE_CONFIG_PATH=/data/homeserver.yaml
+      - SYNAPSE_SERVER_NAME=localhost
+      - SYNAPSE_REPORT_STATS=no
+    volumes:
+      # Configuration and data
+      - ./data:/data
+      # Media storage
+      - ./media_store:/data/media_store
+      # Logs
+      - ./logs:/data/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - synapse_network
+    healthcheck:
+      test: ["CMD", "curl", "-fSs", "http://localhost:8008/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  synapse_network:
+    driver: bridge

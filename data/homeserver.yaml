@@ -1,0 +1,55 @@
+# Configuration file for Synapse.
+#
+# This is a YAML file: see [1] for a quick introduction. Note in particular
+# that *indentation is important*: all the elements of a list or dictionary
+# should have the same indentation.
+#
+# [1] https://docs.ansible.com/ansible/latest/reference_appendices/YAMLSyntax.html
+#
+# For more information on how to configure Synapse, including a complete accounting of
+# each option, go to docs/usage/configuration/config_documentation.md or
+# https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html
+server_name: "localhost"
+pid_file: /data/homeserver.pid
+listeners:
+  - port: 8008
+    tls: false
+    type: http
+    x_forwarded: true
+    resources:
+      - names: [client, federation]
+        compress: false
+database:
+  name: psycopg2
+  args:
+    user: synapse_user
+    password: synapse_password
+    database: synapse
+    host: postgres
+    port: 5432
+    cp_min: 5
+    cp_max: 10
+log_config: "/data/localhost.log.config"
+media_store_path: /data/media_store
+
+# Maximum upload size for media (25 MB for stories)
+max_upload_size: 26214400  # 25 MB in bytes
+registration_shared_secret: "04fJT~vCNLfCiKIePdi_e98TCs-AwAcrIXvE^,o+c;Vp:_55AR"
+report_stats: false
+macaroon_secret_key: "z0Ght^2VmC9#Xy3I:TrltIJHM&sKD+Ojl3z*,4EXi*B:fir,m_"
+form_secret: "aChEvv;ylGRvSFV3X#q6e~wq8_8+h5Y&ztHamrop3L7Gcc3;EU"
+signing_key_path: "/data/localhost.signing.key"
+trusted_key_servers:
+  - server_name: "matrix.org"
+
+# Enable user registration (for testing only!)
+enable_registration: true
+enable_registration_without_verification: true
+
+# Redis configuration for caching and stories
+redis:
+  enabled: true
+  host: redis
+  port: 6379
+
+# vim:ft=yaml
